@@ -7,7 +7,10 @@
 param(
     [ValidateSet('win','mac')] [string]$Layout = 'win',
     [switch]$SkipFlow,
-    [switch]$SkipWindhawk
+    [switch]$SkipWindhawk,
+    [switch]$SkipTabs,
+    [switch]$SkipDock,
+    [switch]$SkipWallpaper
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,6 +54,8 @@ $t = [IO.File]::ReadAllText("$win\kinto.ahk")
 $t = [regex]::Replace($t, '(?m)(; )(.*)(; Default)(?!( - ST2CODE))(.*)', '$2$3$5')
 if ($Layout -eq 'mac') { $t = [regex]::Replace($t, '(?m)(; )(.*)(; MacModifiers)', '$2$3') }
 else                   { $t = [regex]::Replace($t, '(?m)(; )(.*)(; WinModifiers)', '$2$3') }
+# Cmd+Space opens Flow Launcher (Spotlight) instead of the Start menu
+$t = $t.Replace('$^Space::Send ^{Esc}', '$^Space::Send !{Space}   ; Cmd+Space -> Flow Launcher')
 [IO.File]::WriteAllText("$k\kinto.ahk", $t)
 foreach ($f in 'usb.vbs','detectUSB.ahk','NoShell.vbs','toggle_kb.bat') { Copy-Item "$win\$f" $k -Force }
 (Get-Content "$win\kinto-start.vbs" -Raw).Replace('{kbtype}', $Layout) | Set-Content "$k\kinto-start.vbs" -Encoding ASCII
@@ -78,6 +83,41 @@ if (-not $SkipWindhawk) {
     } else { Write-Host '[4/4] Windhawk already installed' }
 }
 
+# 5. QTTabBar (tabs in File Explorer)
+if (-not $SkipTabs) {
+    Write-Host '[5/7] Installing QTTabBar (UAC prompt: click Yes)'
+    $f = Get-GitHubAsset 'indiff/qttabbar' 'Setup.*\.exe$'
+    Start-Process $f -ArgumentList '/quiet','/norestart' -Verb RunAs -Wait
+}
+
+# 6. MacDock (own lightweight dock) + reserve space so maximized windows stop above it
+if (-not $SkipDock) {
+    Write-Host '[6/7] Building MacDock'
+    & (Join-Path $PSScriptRoot 'dock\build-dock.ps1') -Install
+    # auto-hide the Windows taskbar so the dock is the main bar
+    $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3'
+    $v = (Get-ItemProperty $p).Settings; $v[8] = $v[8] -bor 1; Set-ItemProperty $p Settings $v
+}
+
+# 7. Golden Gate wallpaper (Rich Niewiroski Jr., CC BY 2.5, Wikimedia Commons)
+if (-not $SkipWallpaper) {
+    Write-Host '[7/7] Setting Golden Gate wallpaper'
+    $api = 'https://commons.wikimedia.org/w/api.php?action=query&titles=File:GoldenGateBridge-001.jpg&prop=imageinfo&iiprop=url&iiurlwidth=3840&format=json'
+    $r = Invoke-RestMethod $api -Headers @{ 'User-Agent' = 'windows-to-mac/1.0' }
+    $url = ($r.query.pages.PSObject.Properties.Value).imageinfo[0].thumburl
+    $wp = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'golden-gate.jpg'
+    Invoke-WebRequest $url -OutFile $wp -UseBasicParsing -Headers @{ 'User-Agent' = 'windows-to-mac/1.0' }
+    Set-ItemProperty 'HKCU:\Control Panel\Desktop' WallpaperStyle 10
+    Set-ItemProperty 'HKCU:\Control Panel\Desktop' TileWallpaper 0
+    Add-Type 'using System.Runtime.InteropServices; public class WinWall { [DllImport("user32.dll", CharSet=CharSet.Auto)] public static extern int SystemParametersInfo(int a, int b, string c, int d); }'
+    [WinWall]::SystemParametersInfo(20, 0, $wp, 3) | Out-Null
+}
+
+# Restart Explorer so QTTabBar loads and taskbar auto-hide applies
+Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+Start-Sleep 5
+if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }
+
 Write-Host ''
-Write-Host 'Done. Kinto is running (Alt acts as Cmd). Flow Launcher: Alt+Space.'
-Write-Host 'Optional: move taskbar to Top (Taskbar settings), install Nexus Dock manually from winstep.net.'
+Write-Host 'Done. Alt acts as Cmd, Alt+Space = Spotlight (Flow Launcher), MacDock at the bottom.'
+Write-Host 'Explorer tabs: open File Explorer > View > Options (arrow) > tick "QTTabBar" once.'

@@ -36,6 +36,7 @@ class MacDock : Window {
     [DllImport("shell32.dll")] static extern IntPtr SHAppBarMessage(uint msg, ref APPBARDATA d);
     const double Reserve = BarH + 6; // dock height + gap, in DIPs
     bool appBarRegistered;
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterWindowMessage(string s);
 
     APPBARDATA NewAbd() {
         var d = new APPBARDATA(); d.cbSize = Marshal.SizeOf(typeof(APPBARDATA));
@@ -101,6 +102,12 @@ class MacDock : Window {
             var h = new WindowInteropHelper(this).Handle;
             SetWindowLong(h, -20, GetWindowLong(h, -20) | 0x80); // WS_EX_TOOLWINDOW: hide from Alt+Tab
             Place(); RegisterAppBar(); RefreshRunning();
+            // Re-register the reserved strip when Explorer restarts.
+            uint taskbarCreated = RegisterWindowMessage("TaskbarCreated");
+            HwndSource.FromHwnd(h).AddHook((IntPtr hw, int msg, IntPtr wp, IntPtr lp, ref bool handled) => {
+                if ((uint)msg == taskbarCreated) { appBarRegistered = false; RegisterAppBar(); }
+                return IntPtr.Zero;
+            });
         };
         Closed += (s, e) => UnregisterAppBar();        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         t.Tick += (s, e) => RefreshRunning(); t.Start();
