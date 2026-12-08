@@ -25,7 +25,9 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 3. Klik **Yes** setiap muncul UAC (AutoHotkey, Windhawk, QTTabBar).
-4. Aktifkan tab Explorer **sekali saja**: buka File Explorer → tab **View** → panah kecil di bawah **Options** → centang **QTTabBar**.
+4. Tab Explorer diaktifkan otomatis. Kalau bar tab belum muncul: buka File Explorer → tab **View** → panah kecil di bawah **Options** → centang **QTTabBar**.
+
+> Jalankan perintah di atas **dari dalam folder repo**. Cara gampang: buka folder hasil ekstrak (biasanya `Windows-to-Mac-main`) di Explorer, klik address bar, ketik `powershell`, Enter.
 
 Opsi (bisa digabung):
 

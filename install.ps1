@@ -88,6 +88,20 @@ if (-not $SkipTabs) {
     Write-Host '[5/7] Installing QTTabBar (UAC prompt: click Yes)'
     $f = Get-GitHubAsset 'indiff/qttabbar' 'Setup.*\.exe$'
     Start-Process $f -ArgumentList '/quiet','/norestart' -Verb RunAs -Wait
+    # Open new folders as tabs + Mac-like font
+    $qt = 'HKCU:\Software\QTTabBar\Config'
+    New-Item "$qt\Window" -Force | Out-Null; New-Item "$qt\Skin" -Force | Out-Null
+    Set-ItemProperty "$qt\Window" CaptureNewWindows 1
+    Set-ItemProperty "$qt\Window" AutoHookWindow 1
+    Set-ItemProperty "$qt\Skin" TabTextFont '{"<FontName>k__BackingField":"Segoe UI","<FontSize>k__BackingField":9,"<FontStyle>k__BackingField":0}'
+    # Turn the QTTabBar toolbar on in Explorer, then close the window so Explorer saves the layout
+    Start-Process explorer.exe $env:USERPROFILE; Start-Sleep 5
+    $shell = New-Object -ComObject Shell.Application
+    foreach ($w in @($shell.Windows())) {
+        if ($w.FullName -match 'explorer\.exe') {
+            try { $w.ShowBrowserBar('{D2BF470E-ED1C-487F-A333-2BD8835EB6CE}', $true); Start-Sleep 2; $w.Quit() } catch { }
+        }
+    }
 }
 
 # 6. MacDock (own lightweight dock) + reserve space so maximized windows stop above it
@@ -120,4 +134,4 @@ if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process e
 
 Write-Host ''
 Write-Host 'Done. Alt acts as Cmd, Alt+Space = Spotlight (Flow Launcher), MacDock at the bottom.'
-Write-Host 'Explorer tabs: open File Explorer > View > Options (arrow) > tick "QTTabBar" once.'
+Write-Host 'Explorer tabs: if no tab bar shows, open File Explorer > View > Options (arrow) > tick "QTTabBar".'
