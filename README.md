@@ -45,10 +45,23 @@ Tombol **Alt** berfungsi sebagai **Cmd**:
 
 Copy/paste di terminal ikut disesuaikan. Kinto otomatis aktif setiap login (lewat folder Startup).
 
+## MacDock (dock buatan sendiri, ala macOS)
+
+Dock ringan (~70 MB) di folder `dock/`: kaca transparan, ikon membesar saat kursor lewat, label nama, titik aplikasi yang sedang jalan, Trash di kanan. Dikompilasi dengan compiler C# bawaan Windows (tanpa install SDK).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\dock\build-dock.ps1 -Install
+```
+
+Atur isi dock di `%LOCALAPPDATA%\MacDock\dock.txt` (format `Nama|Path[|fileIkon,index]`, `-` = pemisah), lalu tutup MacDock lewat Task Manager dan jalankan ulang. Taskbar Windows sebaiknya di-auto-hide (Taskbar settings → Automatically hide).
+
+## Wallpaper
+
+Golden Gate Bridge oleh Rich Niewiroski Jr., CC BY 2.5, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:GoldenGateBridge-001.jpg).
+
 ## Langkah manual (opsional)
 
 - **Taskbar di atas** seperti menu bar: klik kanan taskbar → Taskbar settings → posisi **Top**.
-- **Dock**: unduh Nexus Dock dari [winstep.net](https://www.winstep.net) (gratis).
 - **Windhawk**: buka, cari mod "taskbar" atau "window corners".
 - Font Inter / SF Pro dan paket ikon macOS.
 

@@ -1,0 +1,10 @@
+# MacDock items: Name|Path[|IconFile,Index]   "-" = separator. %VARS% allowed. Restart dock after editing.
+Finder|C:\Windows\explorer.exe
+Spotlight|%LOCALAPPDATA%\FlowLauncher\Flow.Launcher.exe
+T3 Code|%LOCALAPPDATA%\Programs\t3code\T3 Code (Beta).exe
+Terminal|C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+Notes|C:\Windows\System32\notepad.exe
+RustDesk|C:\Program Files\RustDesk\RustDesk.exe
+Settings|ms-settings:|C:\Windows\System32\shell32.dll,316
+-
+Trash|shell:RecycleBinFolder|C:\Windows\System32\imageres.dll,50
