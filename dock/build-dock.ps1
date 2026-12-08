@@ -8,7 +8,7 @@ $fw = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
 $wpf = "$fw\WPF"
 $out = Join-Path $here 'MacDock.exe'
 & "$fw\csc.exe" /nologo /target:winexe /optimize+ /out:$out `
-  /r:"$wpf\PresentationFramework.dll" /r:"$wpf\PresentationCore.dll" /r:"$wpf\WindowsBase.dll" /r:"$fw\System.Xaml.dll" `
+  /r:"$wpf\PresentationFramework.dll" /r:"$wpf\PresentationCore.dll" /r:"$wpf\WindowsBase.dll" /r:"$fw\System.Xaml.dll" /r:"$fw\System.Windows.Forms.dll" `
   "$here\MacDock.cs"
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 Write-Host "Built $out"

@@ -30,6 +30,33 @@ class MacDock : Window {
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
 
+    // AppBar: reserve the dock strip so maximized windows stop above it.
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int left, top, right, bottom; }
+    [StructLayout(LayoutKind.Sequential)] struct APPBARDATA { public int cbSize; public IntPtr hWnd; public uint uCallbackMessage; public uint uEdge; public RECT rc; public IntPtr lParam; }
+    [DllImport("shell32.dll")] static extern IntPtr SHAppBarMessage(uint msg, ref APPBARDATA d);
+    const double Reserve = BarH + 6; // dock height + gap, in DIPs
+    bool appBarRegistered;
+
+    APPBARDATA NewAbd() {
+        var d = new APPBARDATA(); d.cbSize = Marshal.SizeOf(typeof(APPBARDATA));
+        d.hWnd = new WindowInteropHelper(this).Handle; return d;
+    }
+
+    void RegisterAppBar() {
+        var d = NewAbd();
+        if (!appBarRegistered) { d.uCallbackMessage = 0x8000 + 77; SHAppBarMessage(0, ref d); appBarRegistered = true; } // ABM_NEW
+        var src = PresentationSource.FromVisual(this);
+        double sy = src != null ? src.CompositionTarget.TransformToDevice.M22 : 1;
+        int w = (int)System.Windows.Forms.Screen.PrimaryScreen.Bounds.Width, h = System.Windows.Forms.Screen.PrimaryScreen.Bounds.Height;
+        d.uEdge = 3; // ABE_BOTTOM
+        d.rc.left = 0; d.rc.right = w; d.rc.bottom = h; d.rc.top = h - (int)Math.Round(Reserve * sy);
+        SHAppBarMessage(2, ref d);                     // ABM_QUERYPOS
+        d.rc.top = d.rc.bottom - (int)Math.Round(Reserve * sy);
+        SHAppBarMessage(3, ref d);                     // ABM_SETPOS
+    }
+
+    void UnregisterAppBar() { if (!appBarRegistered) return; var d = NewAbd(); SHAppBarMessage(1, ref d); appBarRegistered = false; } // ABM_REMOVE
+
     List<DockItem> items = new List<DockItem>();
     StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(10, 0, 10, 9) };
     Border bar, label; TextBlock labelText; Canvas overlay = new Canvas { IsHitTestVisible = false };
@@ -73,11 +100,11 @@ class MacDock : Window {
         Loaded += (s, e) => {
             var h = new WindowInteropHelper(this).Handle;
             SetWindowLong(h, -20, GetWindowLong(h, -20) | 0x80); // WS_EX_TOOLWINDOW: hide from Alt+Tab
-            Place(); RefreshRunning();
+            Place(); RegisterAppBar(); RefreshRunning();
         };
-        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        Closed += (s, e) => UnregisterAppBar();        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         t.Tick += (s, e) => RefreshRunning(); t.Start();
-        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (s, e) => Dispatcher.Invoke(Place);
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (s, e) => Dispatcher.Invoke(() => { Place(); RegisterAppBar(); });
     }
 
     void Place() {
